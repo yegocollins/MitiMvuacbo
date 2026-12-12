@@ -46,6 +46,14 @@ struct LoginResponse {
     role: String,
 }
 
+#[derive(sqlx::FromRow)]
+struct AdminRow {
+    id: Uuid,
+    email: String,
+    password_hash: String,
+    role: String,
+}
+
 #[derive(Serialize, sqlx::FromRow)]
 struct OrgContent {
     id: i16,
@@ -332,10 +340,10 @@ async fn login(
 ) -> Result<Json<LoginResponse>, StatusCode> {
     use argon2::{Argon2, PasswordHash, PasswordVerifier};
 
-    let admin_row = sqlx::query!(
+    let admin_row = sqlx::query_as::<_, AdminRow>(
         r#"SELECT id, email, password_hash, role FROM admins WHERE LOWER(email) = LOWER($1)"#,
-        payload.email
     )
+    .bind(&payload.email)
     .fetch_optional(&state.db)
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
