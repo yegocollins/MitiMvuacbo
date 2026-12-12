@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Miti Mvua CBO | Green and Growth</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a href="#top" class="brand">
+          <span class="brand-mark">MM</span>
+          <div>
+            <strong id="nav-org-name">Miti Mvua CBO</strong>
+            <small id="nav-org-tagline">Green and Growth</small>
+          </div>
+        </a>
+        <nav class="nav-links">
+          <a href="#about">About</a>
+          <a href="#projects">Projects</a>
+          <a href="#gallery">Field Gallery</a>
+          <a href="#reports">Impact Reports</a>
+          <a href="#donate">Sponsor Trees</a>
+          <a href="#contact">Contact</a>
+          <button id="toggle-admin-btn" class="btn btn-outline" type="button">Admin Studio</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <span class="pill" id="hero-slogan">Green and Growth</span>
+            <h1 id="hero-headline">Restoring Indigenous Forests &amp; Community Livelihoods Across Kenya's North Rift</h1>
+            <p id="hero-subheadline" class="lead">
+              Grassroots reforestation, school greening, and watershed protection led by communities across Nandi and Uasin Gishu Counties since 2016.
+            </p>
+            <div class="hero-actions">
+              <a href="#donate" class="btn btn-primary">Sponsor Seedlings</a>
+              <a href="#projects" class="btn btn-secondary">Explore Projects</a>
+            </div>
+          </div>
+          <div class="hero-card">
+            <h3>Community Impact Snapshot</h3>
+            <ul class="stat-list">
+              <li><strong>Since 2016</strong><span>Grassroots conservation in Nandi &amp; Uasin Gishu</span></li>
+              <li><strong>KES 50 / Tree</strong><span>Indigenous nursery propagation &amp; care</span></li>
+              <li><strong>100% Local</strong><span>Community-stewarded nurseries &amp; schools</span></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- About, Mission, Vision & Founder Quote -->
+      <section id="about" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Who We Are</h2>
+            <p id="about-story"></p>
+          </div>
+          <div class="grid-2">
+            <article class="card">
+              <h3>Our Mission</h3>
+              <p id="org-mission"></p>
+            </article>
+            <article class="card">
+              <h3>Our Vision</h3>
+              <p id="org-vision"></p>
+            </article>
+          </div>
+          <blockquote class="founder-quote">
+            <p id="founder-quote"></p>
+            <footer>— Leadership, Miti Mvua CBO</footer>
+          </blockquote>
+        </div>
+      </section>
+
+      <!-- Projects Section -->
+      <section id="projects" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <h2>Conservation Projects (2016 – Future)</h2>
+            <p>Track our completed milestones, active nurseries, and upcoming watershed restoration phases.</p>
+          </div>
+          <div class="filter-bar">
+            <button class="chip active" data-phase="all" type="button">All Phases</button>
+            <button class="chip" data-phase="past" type="button">Past</button>
+            <button class="chip" data-phase="ongoing" type="button">Ongoing</button>
+            <button class="chip" data-phase="future" type="button">Future</button>
+          </div>
+          <div id="projects-grid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- Team Section -->
+      <section id="team" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Our Team</h2>
+            <p>Dedicated stewards, agronomists, and community organizers driving Green and Growth.</p>
+          </div>
+          <div id="team-grid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- Field Photo Gallery -->
+      <section id="gallery" class="section section-alt">
+        <div class="container">
+          <div class="section-head">
+            <h2>Field Photography</h2>
+            <p>Real moments from nursery propagation, school planting days, and watershed restoration.</p>
+          </div>
+          <div id="photos-grid" class="grid-3"></div>
+        </div>
+      </section>
+
+      <!-- Impact Reports -->
+      <section id="reports" class="section">
+        <div class="container">
+          <div class="section-head">
+            <h2>Publications &amp; Impact Reports</h2>
+            <p>Transparent ecological audits, annual seedling survival reports, and community updates.</p>
+          </div>
+          <div id="reports-list" class="stack"></div>
+        </div>
+      </section>
+
+      <!-- Donations & Tree Sponsorship -->
+      <section id="donate" class="section section-alt">
+        <div class="container grid-2">
+          <div>
+            <h2>Sponsor Trees &amp; Support Nurseries</h2>
+            <p id="giving-instructions"></p>
+            <div class="card">
+              <h4>Quick Seedling Calculator</h4>
+              <p class="muted">1 indigenous seedling + 12-month community care ≈ <strong>KES 50</strong>.</p>
+              <div class="preset-row">
+                <button type="button" class="chip" data-trees="10">10 Trees (KES 500)</button>
+                <button type="button" class="chip" data-trees="50">50 Trees (KES 2,500)</button>
+                <button type="button" class="chip" data-trees="200">200 Trees (KES 10,000)</button>
+              </div>
+            </div>
+          </div>
+
+          <form id="donation-form" class="card form-stack">
+            <h3>Record Your Sponsorship / Pledge</h3>
+            <label>Full Name *<input type="text" name="donor_name" required placeholder="e.g. Jane Chepkoech" /></label>
+            <label>Email<input type="email" name="email" placeholder="jane@example.com" /></label>
+            <label>Phone (M-Pesa / WhatsApp)<input type="tel" name="phone" placeholder="+254 7XX XXX XXX" /></label>
+            <div class="grid-2">
+              <label>Trees Sponsored *<input type="number" id="trees-input" name="trees_sponsored" min="1" value="20" required /></label>
+              <label>Amount (KES) *<input type="number" id="amount-input" name="amount_kes" min="50" value="1000" required /></label>
+            </div>
+            <label>Payment Channel *
+              <select name="channel" required>
+                <option value="M-Pesa">M-Pesa</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="In-Kind Seedlings">In-Kind Seedlings</option>
+              </select>
+            </label>
+            <label>Dedication / Note<textarea name="note" rows="2" placeholder="Optional school or forest dedication"></textarea></label>
+            <button type="submit" class="btn btn-primary">Submit Sponsorship</button>
+            <p id="donation-status" class="status-msg"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Newsletter & Inquiries -->
+      <section id="contact" class="section">
+        <div class="container grid-2">
+          <div class="stack">
+            <div class="card">
+              <h3>Stay Connected</h3>
+              <p>Receive seasonal planting dates and survival reports directly in your inbox.</p>
+              <form id="newsletter-form" class="form-stack">
+                <input type="text" name="name" placeholder="Your Name (optional)" />
+                <input type="email" name="email" required placeholder="you@example.com" />
+                <button type="submit" class="btn btn-secondary">Subscribe to Newsletter</button>
+                <p id="newsletter-status" class="status-msg"></p>
+              </form>
+            </div>
+
+            <div class="card">
+              <h3>Direct Contact</h3>
+              <p><strong>Location:</strong> <span id="org-location"></span></p>
+              <p><strong>Email:</strong> <span id="org-email"></span></p>
+              <p><strong>Phone:</strong> <span id="org-phone"></span></p>
+            </div>
+          </div>
+
+          <form id="inquiry-form" class="card form-stack">
+            <h3>Partner or Volunteer With Us</h3>
+            <label>Your Name *<input type="text" name="sender_name" required /></label>
+            <label>Email *<input type="email" name="email" required /></label>
+            <label>Inquiry Type *
+              <select name="inquiry_type" required>
+                <option value="School Greening Partnership">School Greening Partnership</option>
+                <option value="Volunteer / Tree Planting">Volunteer / Tree Planting</option>
+                <option value="Corporate / Grant Support">Corporate / Grant Support</option>
+                <option value="General Inquiry">General Inquiry</option>
+              </select>
+            </label>
+            <label>Message *<textarea name="message" rows="4" required></textarea></label>
+            <button type="submit" class="btn btn-primary">Send Message</button>
+            <p id="inquiry-status" class="status-msg"></p>
+          </form>
+        </div>
+      </section>
+
+      <!-- Authenticated Admin Studio -->
+      <section id="admin-studio" class="section admin-panel hidden">
+        <div class="container">
+          <div class="admin-header">
+            <div>
+              <h2>Miti Mvua Admin Studio</h2>
+              <p class="muted">Manage public content, projects, field photography, reports, and incoming submissions.</p>
+            </div>
+            <button id="close-admin-btn" class="btn btn-outline" type="button">Close Studio</button>
+          </div>
+
+          <!-- Login View -->
+          <form id="admin-login-form" class="card form-stack max-w-md">
+            <h3>Sign In as Administrator</h3>
+            <label>Email<input type="email" name="email" required value="admin@mitimvuacbo.org" /></label>
+            <label>Password<input type="password" name="password" required placeholder="Enter admin password" /></label>
+            <button type="submit" class="btn btn-primary">Sign In</button>
+            <p id="login-status" class="status-msg"></p>
+          </form>
+
+          <!-- Authenticated Dashboard -->
+          <div id="admin-dashboard" class="hidden stack">
+            <div class="admin-toolbar">
+              <span id="admin-user-badge" class="pill">Authenticated</span>
+              <button id="admin-logout-btn" class="btn btn-outline" type="button">Sign Out</button>
+            </div>
+
+            <div class="grid-2">
+              <!-- Add Project -->
+              <form id="admin-project-form" class="card form-stack">
+                <h3>Add Conservation Project</h3>
+                <input type="text" name="title" required placeholder="Project Title" />
+                <div class="grid-2">
+                  <select name="phase" required>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="past">Past</option>
+                    <option value="future">Future</option>
+                  </select>
+                  <input type="text" name="region" required placeholder="Region (e.g. Nandi County)" />
+                </div>
+                <input type="text" name="impact_metric" required placeholder="Impact Metric (e.g. 15,000 Indigenous Trees)" />
+                <textarea name="summary" rows="3" required placeholder="Project summary..."></textarea>
+                <button type="submit" class="btn btn-primary">Publish Project</button>
+                <p id="admin-project-status" class="status-msg"></p>
+              </form>
+
+              <!-- Upload Field Photo -->
+              <form id="admin-photo-form" class="card form-stack">
+                <h3>Upload Field Photo</h3>
+                <input type="text" name="title" required placeholder="Photo Title" />
+                <select name="category" required>
+                  <option value="nursery">Nursery</option>
+                  <option value="planting">Tree Planting</option>
+                  <option value="schools">School Greening</option>
+                  <option value="watershed">Watershed</option>
+                </select>
+                <input type="text" name="caption" required placeholder="Caption describing the activity" />
+                <input type="file" name="file" accept="image/*" required />
+                <button type="submit" class="btn btn-primary">Upload Photo</button>
+                <p id="admin-photo-status" class="status-msg"></p>
+              </form>
+            </div>
+
+            <div class="grid-2">
+              <!-- Add Impact Report -->
+              <form id="admin-report-form" class="card form-stack">
+                <h3>Publish Impact Report</h3>
+                <input type="text" name="title" required placeholder="Report Title" />
+                <input type="text" name="category" required placeholder="Category (e.g. Annual Audit)" />
+                <input type="url" name="file_url" required placeholder="PDF / Document URL" />
+                <textarea name="summary" rows="2" required placeholder="Brief summary..."></textarea>
+                <button type="submit" class="btn btn-primary">Add Report</button>
+                <p id="admin-report-status" class="status-msg"></p>
+              </form>
+
+              <!-- Edit Organization Content -->
+              <form id="admin-content-form" class="card form-stack">
+                <h3>Update Organization Profile</h3>
+                <input type="text" name="hero_headline" required placeholder="Hero Headline" />
+                <textarea name="hero_subheadline" rows="2" required placeholder="Hero Subheadline"></textarea>
+                <textarea name="about_story" rows="2" required placeholder="About Story"></textarea>
+                <textarea name="mission" rows="2" required placeholder="Mission"></textarea>
+                <textarea name="vision" rows="2" required placeholder="Vision"></textarea>
+                <input type="text" name="founder_quote" required placeholder="Founder Quote" />
+                <textarea name="giving_instructions" rows="2" required placeholder="Giving Instructions (M-Pesa Till / Bank)"></textarea>
+                <div class="grid-3">
+                  <input type="text" name="phone" required placeholder="Phone" />
+                  <input type="email" name="email" required placeholder="Email" />
+                  <input type="text" name="location" required placeholder="Location" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save Organization Content</button>
+                <p id="admin-content-status" class="status-msg"></p>
+              </form>
+            </div>
+
+            <!-- Incoming Submissions -->
+            <div class="card">
+              <h3>Incoming Donations, Subscribers &amp; Inquiries</h3>
+              <div id="admin-submissions-view" class="stack"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>&copy; 2026 Miti Mvua CBO — Green and Growth. Community Environmental Conservation.</p>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
