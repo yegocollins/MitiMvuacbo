@@ -379,17 +379,43 @@ function wireEvents() {
     if (res.ok) form.reset();
   });
 
-  // Admin panel toggle
+  // Abstracted Admin Studio access via #admin, ?admin=1, or Ctrl+Shift+A
   const adminPanel = document.getElementById("admin-studio");
-  document.getElementById("toggle-admin-btn")?.addEventListener("click", () => {
-    adminPanel?.classList.toggle("hidden");
-    adminPanel?.scrollIntoView({ behavior: "smooth" });
+
+  function openAdminStudio() {
+    if (!adminPanel) return;
+    adminPanel.classList.remove("hidden");
+    adminPanel.setAttribute("aria-hidden", "false");
     updateAdminAuthUI();
-  });
-  document.getElementById("close-admin-btn")?.addEventListener("click", () => {
-    adminPanel?.classList.add("hidden");
+    adminPanel.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function closeAdminStudio() {
+    if (!adminPanel) return;
+    adminPanel.classList.add("hidden");
+    adminPanel.setAttribute("aria-hidden", "true");
+    if (window.location.hash === "#admin") {
+      history.replaceState(null, "", window.location.pathname);
+    }
+  }
+
+  function checkAdminRoute() {
+    const params = new URLSearchParams(window.location.search);
+    if (window.location.hash === "#admin" || params.get("admin") === "1" || getToken()) {
+      openAdminStudio();
+    }
+  }
+
+  window.addEventListener("hashchange", checkAdminRoute);
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      openAdminStudio();
+    }
   });
 
+  document.getElementById("close-admin-btn")?.addEventListener("click", closeAdminStudio);
+  checkAdminRoute();
   // Admin login
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
