@@ -1,6 +1,6 @@
 use axum::{
     extract::{Multipart, Request, State},
-    http::{HeaderMap, StatusCode},
+    http::{HeaderMap, HeaderValue, Method, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
     routing::{get, post, put},
@@ -12,7 +12,7 @@ use sqlx::{postgres::PgPoolOptions, PgPool};
 use std::{net::SocketAddr, path::PathBuf, sync::Arc};
 use tokio::fs;
 use tower_http::{
-    cors::{Any, CorsLayer},
+    cors::CorsLayer,
     services::ServeDir,
     trace::TraceLayer,
 };
@@ -215,11 +215,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let db_url = std::env::var("DATABASE_URL")?;
     let jwt_secret = std::env::var("JWT_SECRET")?;
-    let bind_addr: SocketAddr = std::env::var("BIND_ADDR")
-        .unwrap_or_else(|_| "127.0.0.1:8080".to_string())
-        .parse()?;
+
+    let bind_addr: SocketAddr = if let Ok(port_str) = std::env::var("PORT") {
+        let port: u16 = port_str.parse()?;
+        SocketAddr::from(([0, 0, 0, 0], port))
+    } else {
+        std::env::var("BIND_ADDR")
+            .unwrap_or_else(|_| "0.0.0.0:8080".to_string())
+            .parse()?
+    };
+
     let upload_dir = PathBuf::from(
-        std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "../frontend/public/assets/uploads".to_string()),
+        std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_string()),
     );
 
     fs::create_dir_all(&upload_dir).await?;
@@ -245,12 +252,29 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .route("/submissions", get(list_submissions))
         .route_layer(middleware::from_fn_with_state(state.clone(), require_admin));
 
+    let allowed_origins = [
+        "https://mitimvuacbo.org",
+        "https://www.mitimvuacbo.org",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
+    .into_iter()
+    .filter_map(|origin| origin.parse::<HeaderValue>().ok())
+    .collect::<Vec<_>>();
+
     let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods(Any)
-        .allow_headers(Any);
+        .allow_origin(allowed_origins)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers(tower_http::cors::Any);
 
     let app = Router::new()
+        .route("/api/health", get(health_check))
         .route("/api/public/overview", get(public_overview))
         .route("/api/public/donations", post(submit_donation))
         .route("/api/public/newsletter", post(subscribe_newsletter))
@@ -266,6 +290,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing::info!("Miti Mvua API listening on http://{}", bind_addr);
     axum::serve(listener, app).await?;
     Ok(())
+}
+
+async fn health_check() -> impl IntoResponse {
+    Json(serde_json::json!({ "status": "ok" }))
 }
 
 async fn require_admin(
