@@ -7,6 +7,7 @@ const DEFAULT_HEADLINE =
   "Welcome to Miti Mvua CBO — Restoring Landscapes & Growing Tomorrow's Forests.";
 const DEFAULT_SUBHEADLINE =
   "Together with schools, youth-owned nurseries, and local communities across Nandi, Uasin Gishu, and the North Rift, we plant, nurture, and protect indigenous and fruit trees for a thriving, climate-resilient future.";
+const MAX_HERO_SLIDES = 10;
 
 interface OrgContent {
   id: number;
@@ -75,9 +76,16 @@ interface HeroSlide {
 }
 
 const FALLBACK_HERO_SLIDES: HeroSlide[] = [
-  { src: "/src/assets/hero_1.jpeg", alt: "Miti Mvua CBO school greening and tree planting" },
-  { src: "/src/assets/hero_2.jpeg", alt: "Indigenous forest restoration in Nandi and North Rift" },
-  { src: "/src/assets/hero_3.jpeg", alt: "Youth-owned tree nurseries and community conservation" },
+  { src: "/assets/hero_1.jpeg", alt: "Miti Mvua CBO school greening and tree planting" },
+  { src: "/assets/hero_2.jpeg", alt: "Indigenous forest restoration in Nandi and North Rift" },
+  { src: "/assets/hero_3.jpeg", alt: "Youth-owned tree nurseries and community conservation" },
+  { src: "/assets/hero_4.jpeg", alt: "Community tree nursery propagation and care" },
+  { src: "/assets/hero_5.jpeg", alt: "Students adopting and labelling indigenous trees" },
+  { src: "/assets/hero_6.jpeg", alt: "Watershed and spring catchment protection drive" },
+  { src: "/assets/hero_7.jpeg", alt: "Community forest stewards inspecting young seedlings" },
+  { src: "/assets/hero_8.jpeg", alt: "Agroforestry and fruit tree planting with local farmers" },
+  { src: "/assets/hero_9.jpeg", alt: "Regional environmental clubs leading climate action" },
+  { src: "/assets/hero_10.jpeg", alt: "Growing tomorrow's forests across the North Rift" },
 ];
 
 let cachedOverview: PublicOverview | null = null;
@@ -115,13 +123,12 @@ function renderHeroGallery(photos: PhotoItem[]) {
   const heroEl = document.querySelector<HTMLElement>(".hero");
   if (!heroEl) return;
 
-  const slides: HeroSlide[] =
-    photos.length > 0
-      ? photos.map((ph) => ({
-          src: resolvePhotoUrl(ph.file_path),
-          alt: ph.title || ph.caption || "Miti Mvua CBO field gallery",
-        }))
-      : FALLBACK_HERO_SLIDES;
+  const uploadedSlides: HeroSlide[] = photos.map((ph) => ({
+    src: resolvePhotoUrl(ph.file_path),
+    alt: ph.title || ph.caption || "Miti Mvua CBO field gallery",
+  }));
+
+  const slides: HeroSlide[] = [...uploadedSlides, ...FALLBACK_HERO_SLIDES].slice(0, MAX_HERO_SLIDES);
 
   let galleryWrap = heroEl.querySelector<HTMLDivElement>(".hero-gallery");
   if (!galleryWrap) {
@@ -145,6 +152,7 @@ function renderHeroGallery(photos: PhotoItem[]) {
         alt="${escapeHtml(slide.alt)}"
         class="hero-slide ${idx === heroSlideIndex % slides.length ? "active" : ""}"
         loading="${idx === 0 ? "eager" : "lazy"}"
+        onerror="this.remove()"
       />
     `
     )
