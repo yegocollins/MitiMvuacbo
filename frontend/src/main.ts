@@ -1,5 +1,12 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8080";
 const TOKEN_KEY = "miti_mvua_admin_token";
+const DEFAULT_PHONE = "+254728922446";
+const DEFAULT_EMAIL = "info@mitimvuacbo.org";
+const DEFAULT_SLOGAN = "Karibu • Tupande Miti, Tulinde Miti";
+const DEFAULT_HEADLINE =
+  "Welcome to Miti Mvua CBO — Restoring Landscapes & Growing Tomorrow's Forests.";
+const DEFAULT_SUBHEADLINE =
+  "Together with schools, youth-owned nurseries, and local communities across Nandi, Uasin Gishu, and the North Rift, we plant, nurture, and protect indigenous and fruit trees for a thriving, climate-resilient future.";
 
 interface OrgContent {
   id: number;
@@ -62,8 +69,21 @@ interface PublicOverview {
   photos: PhotoItem[];
 }
 
+interface HeroSlide {
+  src: string;
+  alt: string;
+}
+
+const FALLBACK_HERO_SLIDES: HeroSlide[] = [
+  { src: "/src/assets/hero_1.jpeg", alt: "Miti Mvua CBO school greening and tree planting" },
+  { src: "/src/assets/hero_2.jpeg", alt: "Indigenous forest restoration in Nandi and North Rift" },
+  { src: "/src/assets/hero_3.jpeg", alt: "Youth-owned tree nurseries and community conservation" },
+];
+
 let cachedOverview: PublicOverview | null = null;
 let activePhase = "all";
+let heroSlideIndex = 0;
+let heroTimer: number | undefined;
 
 function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -82,7 +102,200 @@ function setText(id: string, value: string) {
   if (el) el.textContent = value;
 }
 
+function resolvePhotoUrl(filePath: string): string {
+  if (!filePath) return "";
+  if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
+    return filePath;
+  }
+  const normalized = filePath.startsWith("/") ? filePath : `/${filePath}`;
+  return `${API_BASE}${normalized}`;
+}
+
+function renderHeroGallery(photos: PhotoItem[]) {
+  const heroEl = document.querySelector<HTMLElement>(".hero");
+  if (!heroEl) return;
+
+  const slides: HeroSlide[] =
+    photos.length > 0
+      ? photos.map((ph) => ({
+          src: resolvePhotoUrl(ph.file_path),
+          alt: ph.title || ph.caption || "Miti Mvua CBO field gallery",
+        }))
+      : FALLBACK_HERO_SLIDES;
+
+  let galleryWrap = heroEl.querySelector<HTMLDivElement>(".hero-gallery");
+  if (!galleryWrap) {
+    galleryWrap = document.createElement("div");
+    galleryWrap.className = "hero-gallery";
+    heroEl.prepend(galleryWrap);
+  }
+
+  let overlayEl = heroEl.querySelector<HTMLDivElement>(".hero-overlay");
+  if (!overlayEl) {
+    overlayEl = document.createElement("div");
+    overlayEl.className = "hero-overlay";
+    galleryWrap.after(overlayEl);
+  }
+
+  galleryWrap.innerHTML = slides
+    .map(
+      (slide, idx) => `
+      <img
+        src="${escapeHtml(slide.src)}"
+        alt="${escapeHtml(slide.alt)}"
+        class="hero-slide ${idx === heroSlideIndex % slides.length ? "active" : ""}"
+        loading="${idx === 0 ? "eager" : "lazy"}"
+      />
+    `
+    )
+    .join("");
+
+  const heroLeft = heroEl.querySelector<HTMLElement>(".hero-grid > div:first-child");
+  if (heroLeft) {
+    let dotsWrap = heroLeft.querySelector<HTMLDivElement>(".gallery-dots");
+    if (!dotsWrap) {
+      dotsWrap = document.createElement("div");
+      dotsWrap.className = "gallery-dots";
+      heroLeft.appendChild(dotsWrap);
+    }
+
+    dotsWrap.innerHTML = slides
+      .map(
+        (_, idx) => `
+        <button
+          type="button"
+          class="gallery-dot ${idx === heroSlideIndex % slides.length ? "active" : ""}"
+          aria-label="Go to slide ${idx + 1}"
+          data-slide-index="${idx}"
+        ></button>
+      `
+      )
+      .join("");
+
+    dotsWrap.querySelectorAll<HTMLButtonElement>(".gallery-dot").forEach((dot) => {
+      dot.addEventListener("click", () => {
+        const nextIdx = Number(dot.dataset.slideIndex || 0);
+        setActiveHeroSlide(nextIdx, slides.length);
+        restartHeroAutoplay(slides.length);
+      });
+    });
+  }
+
+  setActiveHeroSlide(heroSlideIndex % slides.length, slides.length);
+  restartHeroAutoplay(slides.length);
+}
+
+function setActiveHeroSlide(targetIndex: number, total: number) {
+  if (total <= 0) return;
+  heroSlideIndex = ((targetIndex % total) + total) % total;
+
+  document.querySelectorAll<HTMLImageElement>(".hero-gallery .hero-slide").forEach((img, idx) => {
+    img.classList.toggle("active", idx === heroSlideIndex);
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(".gallery-dots .gallery-dot").forEach((dot, idx) => {
+    dot.classList.toggle("active", idx === heroSlideIndex);
+  });
+}
+
+function restartHeroAutoplay(total: number) {
+  if (heroTimer !== undefined) {
+    window.clearInterval(heroTimer);
+  }
+  if (total <= 1) return;
+  heroTimer = window.setInterval(() => {
+    setActiveHeroSlide(heroSlideIndex + 1, total);
+  }, 4000);
+}
+
+function setupMobileNav() {
+  const navBar = document.querySelector<HTMLElement>(".nav-bar");
+  const navLinks = navBar?.querySelector<HTMLElement>(".nav-links");
+  if (!navBar || !navLinks) return;
+
+  let toggleBtn = navBar.querySelector<HTMLButtonElement>("#mobile-nav-toggle");
+  if (!toggleBtn) {
+    toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.id = "mobile-nav-toggle";
+    toggleBtn.className = "nav-toggle";
+    toggleBtn.setAttribute("aria-label", "Toggle navigation menu");
+    toggleBtn.setAttribute("aria-expanded", "false");
+    toggleBtn.innerHTML = `<span></span><span></span><span></span>`;
+    navBar.appendChild(toggleBtn);
+  }
+
+  toggleBtn.addEventListener("click", () => {
+    const isOpen = navBar.classList.toggle("open");
+    toggleBtn?.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navBar.classList.remove("open");
+      toggleBtn?.setAttribute("aria-expanded", "false");
+    });
+  });
+}
+
+function syncFooterDetails(org?: OrgContent) {
+  const phone = DEFAULT_PHONE;
+  const email = org?.email || DEFAULT_EMAIL;
+
+  setText("org-phone", phone);
+  setText("org-email", email);
+
+  const footer = document.querySelector<HTMLElement>(".site-footer");
+  if (!footer) return;
+
+  const cols = footer.querySelectorAll<HTMLElement>(".footer-col");
+  if (cols[0]) {
+    const heading = cols[0].querySelector("h3");
+    if (heading) heading.textContent = "Quick Links";
+    const list = cols[0].querySelector<HTMLUListElement>("ul.footer-links");
+    if (list) {
+      list.innerHTML = `
+        <li><a href="#top">Home</a></li>
+        <li><a href="#about">About Us</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#volunteer">Volunteer</a></li>
+        <li><a href="#donate">Donate</a></li>
+      `;
+    }
+  }
+
+  if (cols[1]) {
+    const heading = cols[1].querySelector("h3");
+    if (heading) heading.textContent = "Our Values";
+    const list = cols[1].querySelector<HTMLUListElement>("ul");
+    if (list) {
+      list.className = "footer-links";
+      list.innerHTML = `
+        <li><a href="#about">Environmental Stewardship</a></li>
+        <li><a href="#projects">Youth &amp; School Empowerment</a></li>
+        <li><a href="#volunteer">Community Ownership</a></li>
+        <li><a href="#donate">Sustainability &amp; Accountability</a></li>
+      `;
+    }
+  }
+
+  const phoneLink = footer.querySelector<HTMLAnchorElement>('a[href^="tel:"]');
+  if (phoneLink) {
+    phoneLink.href = `tel:${phone}`;
+    phoneLink.textContent = phone;
+  }
+
+  const emailLink = footer.querySelector<HTMLAnchorElement>('a[href^="mailto:"]');
+  if (emailLink) {
+    emailLink.href = `mailto:${email}`;
+    emailLink.textContent = email;
+  }
+}
+
 async function loadPublicOverview() {
+  renderHeroGallery([]);
+  syncFooterDetails();
+
   try {
     const res = await fetch(`${API_BASE}/api/public/overview`);
     if (!res.ok) throw new Error("Failed to fetch overview");
@@ -91,19 +304,19 @@ async function loadPublicOverview() {
 
     setText("nav-org-name", data.org.name);
     setText("nav-org-tagline", data.org.tagline);
-    setText("hero-slogan", data.org.slogan);
-    setText("hero-headline", data.org.hero_headline);
-    setText("hero-subheadline", data.org.hero_subheadline);
+    setText("hero-slogan", data.org.slogan?.trim() || DEFAULT_SLOGAN);
+    setText("hero-headline", data.org.hero_headline?.trim() || DEFAULT_HEADLINE);
+    setText("hero-subheadline", data.org.hero_subheadline?.trim() || DEFAULT_SUBHEADLINE);
     setText("about-story", data.org.about_story);
     setText("org-mission", data.org.mission);
     setText("org-vision", data.org.vision);
     setText("founder-quote", `"${data.org.founder_quote}"`);
     setText("giving-instructions", data.org.giving_instructions);
     setText("org-location", data.org.location);
-    setText("org-email", data.org.email);
-    setText("org-phone", data.org.phone);
 
+    syncFooterDetails(data.org);
     populateAdminContentForm(data.org);
+    renderHeroGallery(data.photos);
     renderProjects(data.projects);
     renderTeam(data.team);
     renderPhotos(data.photos);
@@ -176,7 +389,7 @@ function renderPhotos(photos: PhotoItem[]) {
     .map(
       (ph) => `
       <article class="card photo-card">
-        <img src="${API_BASE}${escapeHtml(ph.file_path)}" alt="${escapeHtml(ph.title)}" loading="lazy" />
+        <img src="${escapeHtml(resolvePhotoUrl(ph.file_path))}" alt="${escapeHtml(ph.title)}" loading="lazy" />
         <span class="badge">${escapeHtml(ph.category)}</span>
         <h3>${escapeHtml(ph.title)}</h3>
         <p class="muted">${escapeHtml(ph.caption)}</p>
@@ -219,8 +432,8 @@ function populateAdminContentForm(org: OrgContent) {
   (form.elements.namedItem("vision") as HTMLTextAreaElement).value = org.vision;
   (form.elements.namedItem("founder_quote") as HTMLInputElement).value = org.founder_quote;
   (form.elements.namedItem("giving_instructions") as HTMLTextAreaElement).value = org.giving_instructions;
-  (form.elements.namedItem("phone") as HTMLInputElement).value = org.phone;
-  (form.elements.namedItem("email") as HTMLInputElement).value = org.email;
+  (form.elements.namedItem("phone") as HTMLInputElement).value = org.phone || DEFAULT_PHONE;
+  (form.elements.namedItem("email") as HTMLInputElement).value = org.email || DEFAULT_EMAIL;
   (form.elements.namedItem("location") as HTMLInputElement).value = org.location;
 }
 
@@ -299,6 +512,8 @@ function escapeHtml(str: string): string {
 }
 
 function wireEvents() {
+  setupMobileNav();
+
   // Phase filters
   document.querySelectorAll<HTMLButtonElement>(".filter-bar .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -339,7 +554,10 @@ function wireEvents() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    setText("donation-status", res.ok ? "Thank you! Your tree sponsorship has been recorded." : "Could not record sponsorship.");
+    setText(
+      "donation-status",
+      res.ok ? "Thank you! Your tree sponsorship has been recorded." : "Could not record sponsorship."
+    );
     if (res.ok) form.reset();
   });
 
@@ -416,6 +634,7 @@ function wireEvents() {
 
   document.getElementById("close-admin-btn")?.addEventListener("click", closeAdminStudio);
   checkAdminRoute();
+
   // Admin login
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -530,8 +749,8 @@ function wireEvents() {
       vision: String(fd.get("vision") || ""),
       founder_quote: String(fd.get("founder_quote") || ""),
       giving_instructions: String(fd.get("giving_instructions") || ""),
-      phone: String(fd.get("phone") || ""),
-      email: String(fd.get("email") || ""),
+      phone: String(fd.get("phone") || DEFAULT_PHONE),
+      email: String(fd.get("email") || DEFAULT_EMAIL),
       location: String(fd.get("location") || ""),
     };
     const res = await fetch(`${API_BASE}/api/admin/content`, {
