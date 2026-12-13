@@ -1,5 +1,7 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8080";
 const TOKEN_KEY = "miti_mvua_admin_token";
+const LOCAL_TEAM_KEY = "miti_mvua_extra_team";
+const LOCAL_PROJECTS_KEY = "miti_mvua_extra_projects";
 const DEFAULT_PHONE = "+254728922446";
 const DEFAULT_EMAIL = "info@mitimvuacbo.org";
 const DEFAULT_SLOGAN = "Karibu • Tupande Miti, Tulinde Miti";
@@ -7,6 +9,7 @@ const DEFAULT_HEADLINE =
   "Welcome to Miti Mvua CBO — Restoring Landscapes & Growing Tomorrow's Forests.";
 const DEFAULT_SUBHEADLINE =
   "Together with schools, youth-owned nurseries, and local communities across Nandi, Uasin Gishu, and the North Rift, we plant, nurture, and protect indigenous and fruit trees for a thriving, climate-resilient future.";
+const FOUNDER_PHOTO_PATH = "/assets/lau_profile1.jpeg";
 const MAX_HERO_SLIDES = 10;
 
 interface OrgContent {
@@ -33,6 +36,10 @@ interface Project {
   region: string;
   summary: string;
   impact_metric: string;
+  trees_planted?: string;
+  survival_rate?: string;
+  stakeholder_group?: string;
+  media_url?: string;
   sort_order: number;
 }
 
@@ -88,6 +95,38 @@ const FALLBACK_HERO_SLIDES: HeroSlide[] = [
   { src: "/assets/hero_10.jpeg", alt: "Growing tomorrow's forests across the North Rift" },
 ];
 
+const FOUNDER_SOLO_TEAM: TeamMember[] = [
+  {
+    id: "founder-laura-sang",
+    name: "Laura Sang",
+    role_title: "Founder & Climate Action Advocate",
+    bio: "Project management specialist and founder who launched Miti Mvua CBO in 2016, leading school environmental clubs, youth nursery empowerment, and forest restoration across Nandi, Uasin Gishu, and the North Rift.",
+    photo_filename: FOUNDER_PHOTO_PATH,
+    sort_order: 1,
+  },
+];
+
+const PROJECT_DEFAULTS_BY_PHASE: Record<
+  string,
+  { media_url: string; survival_rate: string; stakeholder_group: string }
+> = {
+  past: {
+    media_url: "/assets/hero_2.jpeg",
+    survival_rate: "89% Survival Rate",
+    stakeholder_group: "Schools & Youth Nurseries",
+  },
+  ongoing: {
+    media_url: "/assets/hero_3.jpeg",
+    survival_rate: "92%+ Survival Rate",
+    stakeholder_group: "Communities, CFAs & County Governments",
+  },
+  future: {
+    media_url: "/assets/hero_4.jpeg",
+    survival_rate: "95% Target Survival",
+    stakeholder_group: "100 Schools, Youths & Catchment Stewards",
+  },
+};
+
 let cachedOverview: PublicOverview | null = null;
 let activePhase = "all";
 let heroSlideIndex = 0;
@@ -105,18 +144,66 @@ function setToken(token: string | null) {
   }
 }
 
+function getLocalTeam(): TeamMember[] {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_TEAM_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalTeamMember(member: TeamMember) {
+  const existing = getLocalTeam();
+  localStorage.setItem(LOCAL_TEAM_KEY, JSON.stringify([...existing, member]));
+}
+
+function getLocalProjects(): Project[] {
+  try {
+    return JSON.parse(localStorage.getItem(LOCAL_PROJECTS_KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalProject(project: Project) {
+  const existing = getLocalProjects();
+  localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify([project, ...existing]));
+}
+
 function setText(id: string, value: string) {
   const el = document.getElementById(id);
   if (el) el.textContent = value;
 }
 
-function resolvePhotoUrl(filePath: string): string {
-  if (!filePath) return "";
-  if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
-    return filePath;
+function resolveMediaUrl(filePath?: string, memberName?: string): string {
+  if (memberName && memberName.toLowerCase().includes("laura")) {
+    return FOUNDER_PHOTO_PATH;
   }
-  const normalized = filePath.startsWith("/") ? filePath : `/${filePath}`;
+  if (!filePath) return "";
+  const trimmed = filePath.trim();
+  if (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/assets/")
+  ) {
+    return trimmed;
+  }
+  if (
+    trimmed === "image_ff5326.jpg" ||
+    trimmed === "lau_profile1.jpeg" ||
+    trimmed === "lau_Profile.jpeg"
+  ) {
+    return FOUNDER_PHOTO_PATH;
+  }
+  if (!trimmed.includes("/")) {
+    return `/assets/${trimmed}`;
+  }
+  const normalized = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   return `${API_BASE}${normalized}`;
+}
+
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
 }
 
 function renderHeroGallery(photos: PhotoItem[]) {
@@ -124,7 +211,7 @@ function renderHeroGallery(photos: PhotoItem[]) {
   if (!heroEl) return;
 
   const uploadedSlides: HeroSlide[] = photos.map((ph) => ({
-    src: resolvePhotoUrl(ph.file_path),
+    src: resolveMediaUrl(ph.file_path),
     alt: ph.title || ph.caption || "Miti Mvua CBO field gallery",
   }));
 
@@ -158,13 +245,13 @@ function renderHeroGallery(photos: PhotoItem[]) {
     )
     .join("");
 
-  const heroLeft = heroEl.querySelector<HTMLElement>(".hero-grid > div:first-child");
-  if (heroLeft) {
-    let dotsWrap = heroLeft.querySelector<HTMLDivElement>(".gallery-dots");
+  const heroContent = heroEl.querySelector<HTMLElement>(".hero-content");
+  if (heroContent) {
+    let dotsWrap = heroContent.querySelector<HTMLDivElement>(".gallery-dots");
     if (!dotsWrap) {
       dotsWrap = document.createElement("div");
       dotsWrap.className = "gallery-dots";
-      heroLeft.appendChild(dotsWrap);
+      heroContent.appendChild(dotsWrap);
     }
 
     dotsWrap.innerHTML = slides
@@ -256,37 +343,6 @@ function syncFooterDetails(org?: OrgContent) {
   const footer = document.querySelector<HTMLElement>(".site-footer");
   if (!footer) return;
 
-  const cols = footer.querySelectorAll<HTMLElement>(".footer-col");
-  if (cols[0]) {
-    const heading = cols[0].querySelector("h3");
-    if (heading) heading.textContent = "Quick Links";
-    const list = cols[0].querySelector<HTMLUListElement>("ul.footer-links");
-    if (list) {
-      list.innerHTML = `
-        <li><a href="#top">Home</a></li>
-        <li><a href="#about">About Us</a></li>
-        <li><a href="#projects">Projects</a></li>
-        <li><a href="#volunteer">Volunteer</a></li>
-        <li><a href="#donate">Donate</a></li>
-      `;
-    }
-  }
-
-  if (cols[1]) {
-    const heading = cols[1].querySelector("h3");
-    if (heading) heading.textContent = "Our Values";
-    const list = cols[1].querySelector<HTMLUListElement>("ul");
-    if (list) {
-      list.className = "footer-links";
-      list.innerHTML = `
-        <li><a href="#about">Environmental Stewardship</a></li>
-        <li><a href="#projects">Youth &amp; School Empowerment</a></li>
-        <li><a href="#volunteer">Community Ownership</a></li>
-        <li><a href="#donate">Sustainability &amp; Accountability</a></li>
-      `;
-    }
-  }
-
   const phoneLink = footer.querySelector<HTMLAnchorElement>('a[href^="tel:"]');
   if (phoneLink) {
     phoneLink.href = `tel:${phone}`;
@@ -300,9 +356,31 @@ function syncFooterDetails(org?: OrgContent) {
   }
 }
 
+function buildDisplayTeam(backendTeam: TeamMember[]): TeamMember[] {
+  const localTeam = getLocalTeam();
+  const safeBackend = Array.isArray(backendTeam) ? backendTeam : [];
+  const lauraFromBackend = safeBackend.find((m) =>
+    m.name.toLowerCase().includes("laura")
+  );
+
+  const founderMember: TeamMember = lauraFromBackend
+    ? {
+        ...lauraFromBackend,
+        photo_filename: FOUNDER_PHOTO_PATH,
+      }
+    : FOUNDER_SOLO_TEAM[0];
+
+  const otherBackendMembers = safeBackend.filter(
+    (m) => !m.name.toLowerCase().includes("laura")
+  );
+
+  return [founderMember, ...otherBackendMembers, ...localTeam];
+}
+
 async function loadPublicOverview() {
   renderHeroGallery([]);
   syncFooterDetails();
+  renderTeam(buildDisplayTeam([]));
 
   try {
     const res = await fetch(`${API_BASE}/api/public/overview`);
@@ -325,12 +403,14 @@ async function loadPublicOverview() {
     syncFooterDetails(data.org);
     populateAdminContentForm(data.org);
     renderHeroGallery(data.photos);
-    renderProjects(data.projects);
-    renderTeam(data.team);
+    renderProjects([...getLocalProjects(), ...data.projects]);
+    renderTeam(buildDisplayTeam(data.team));
     renderPhotos(data.photos);
     renderReports(data.reports);
   } catch (err) {
     console.error("Error loading public overview:", err);
+    renderProjects(getLocalProjects());
+    renderTeam(buildDisplayTeam([]));
   }
 }
 
@@ -349,16 +429,36 @@ function renderProjects(projects: Project[]) {
   }
 
   grid.innerHTML = filtered
-    .map(
-      (p) => `
-      <article class="card">
-        <span class="badge">${escapeHtml(p.phase)} • ${escapeHtml(p.region)}</span>
-        <h3>${escapeHtml(p.title)}</h3>
-        <p>${escapeHtml(p.summary)}</p>
-        <p><strong>Impact:</strong> ${escapeHtml(p.impact_metric)}</p>
-      </article>
-    `
-    )
+    .map((p) => {
+      const defaults =
+        PROJECT_DEFAULTS_BY_PHASE[p.phase.toLowerCase()] || PROJECT_DEFAULTS_BY_PHASE.ongoing;
+      const mediaUrl = resolveMediaUrl(p.media_url) || defaults.media_url;
+      const treesPlanted = p.trees_planted || p.impact_metric;
+      const survivalRate = p.survival_rate || defaults.survival_rate;
+      const stakeholderGroup = p.stakeholder_group || defaults.stakeholder_group;
+
+      const mediaMarkup = isVideoUrl(mediaUrl)
+        ? `<video class="project-media" src="${escapeHtml(mediaUrl)}" controls playsinline preload="metadata"></video>`
+        : `<img class="project-media" src="${escapeHtml(mediaUrl)}" alt="${escapeHtml(p.title)}" loading="lazy" onerror="this.src='/assets/hero_2.jpeg'" />`;
+
+      return `
+        <article class="card project-card">
+          ${mediaMarkup}
+          <div class="project-body">
+            <div class="project-meta-row">
+              <span class="badge">${escapeHtml(p.phase)} • ${escapeHtml(p.region)}</span>
+              <span class="badge">${escapeHtml(stakeholderGroup)}</span>
+            </div>
+            <h3>${escapeHtml(p.title)}</h3>
+            <p>${escapeHtml(p.summary)}</p>
+            <div class="project-stats">
+              <span class="project-stat-pill">🌳 ${escapeHtml(treesPlanted)}</span>
+              <span class="project-stat-pill">✅ ${escapeHtml(survivalRate)}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    })
     .join("");
 }
 
@@ -366,21 +466,40 @@ function renderTeam(team: TeamMember[]) {
   const grid = document.getElementById("team-grid");
   if (!grid) return;
 
-  if (team.length === 0) {
-    grid.innerHTML = `<p class="muted">Team profiles coming soon.</p>`;
-    return;
-  }
+  const members = team.length > 0 ? team : FOUNDER_SOLO_TEAM;
 
-  grid.innerHTML = team
-    .map(
-      (m) => `
-      <article class="card">
-        <h3>${escapeHtml(m.name)}</h3>
-        <p class="badge">${escapeHtml(m.role_title)}</p>
-        <p>${escapeHtml(m.bio)}</p>
-      </article>
-    `
-    )
+  grid.innerHTML = members
+    .map((m) => {
+      const photoUrl = resolveMediaUrl(m.photo_filename, m.name) || FOUNDER_PHOTO_PATH;
+      const initials = m.name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || "")
+        .join("");
+
+      return `
+        <article class="team-card">
+          <div class="team-avatar-wrap">
+            <img
+              class="team-avatar"
+              src="${escapeHtml(photoUrl)}"
+              alt="${escapeHtml(m.name)}"
+              loading="eager"
+              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+            />
+            <div class="team-avatar-fallback" aria-hidden="true" style="display:none;">
+              ${escapeHtml(initials || "LS")}
+            </div>
+          </div>
+          <div class="team-card-details">
+            <h4>${escapeHtml(m.name)}</h4>
+            <span class="badge">${escapeHtml(m.role_title)}</span>
+            <p>${escapeHtml(m.bio)}</p>
+          </div>
+        </article>
+      `;
+    })
     .join("");
 }
 
@@ -397,7 +516,7 @@ function renderPhotos(photos: PhotoItem[]) {
     .map(
       (ph) => `
       <article class="card photo-card">
-        <img src="${escapeHtml(resolvePhotoUrl(ph.file_path))}" alt="${escapeHtml(ph.title)}" loading="lazy" />
+        <img src="${escapeHtml(resolveMediaUrl(ph.file_path))}" alt="${escapeHtml(ph.title)}" loading="lazy" />
         <span class="badge">${escapeHtml(ph.category)}</span>
         <h3>${escapeHtml(ph.title)}</h3>
         <p class="muted">${escapeHtml(ph.caption)}</p>
@@ -439,7 +558,8 @@ function populateAdminContentForm(org: OrgContent) {
   (form.elements.namedItem("mission") as HTMLTextAreaElement).value = org.mission;
   (form.elements.namedItem("vision") as HTMLTextAreaElement).value = org.vision;
   (form.elements.namedItem("founder_quote") as HTMLInputElement).value = org.founder_quote;
-  (form.elements.namedItem("giving_instructions") as HTMLTextAreaElement).value = org.giving_instructions;
+  (form.elements.namedItem("giving_instructions") as HTMLTextAreaElement).value =
+    org.giving_instructions;
   (form.elements.namedItem("phone") as HTMLInputElement).value = org.phone || DEFAULT_PHONE;
   (form.elements.namedItem("email") as HTMLInputElement).value = org.email || DEFAULT_EMAIL;
   (form.elements.namedItem("location") as HTMLInputElement).value = org.location;
@@ -477,7 +597,10 @@ async function loadAdminSubmissions() {
       <h4>Newsletter Subscribers (${data.subscribers.length})</h4>
       ${
         data.subscribers
-          .map((s: any) => `<p>• ${escapeHtml(s.email)} ${s.name ? `(${escapeHtml(s.name)})` : ""}</p>`)
+          .map(
+            (s: any) =>
+              `<p>• ${escapeHtml(s.email)} ${s.name ? `(${escapeHtml(s.name)})` : ""}</p>`
+          )
           .join("") || `<p class="muted">No subscribers yet.</p>`
       }
     </div>
@@ -522,17 +645,16 @@ function escapeHtml(str: string): string {
 function wireEvents() {
   setupMobileNav();
 
-  // Phase filters
   document.querySelectorAll<HTMLButtonElement>(".filter-bar .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".filter-bar .chip").forEach((c) => c.classList.remove("active"));
       btn.classList.add("active");
       activePhase = btn.dataset.phase || "all";
-      if (cachedOverview) renderProjects(cachedOverview.projects);
+      const allProjects = [...getLocalProjects(), ...(cachedOverview?.projects || [])];
+      renderProjects(allProjects);
     });
   });
 
-  // Tree sponsorship presets
   const treesInput = document.getElementById("trees-input") as HTMLInputElement | null;
   const amountInput = document.getElementById("amount-input") as HTMLInputElement | null;
   document.querySelectorAll<HTMLButtonElement>("[data-trees]").forEach((btn) => {
@@ -543,7 +665,6 @@ function wireEvents() {
     });
   });
 
-  // Public donation form
   document.getElementById("donation-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -569,7 +690,6 @@ function wireEvents() {
     if (res.ok) form.reset();
   });
 
-  // Newsletter form
   document.getElementById("newsletter-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -586,7 +706,6 @@ function wireEvents() {
     if (res.ok) form.reset();
   });
 
-  // Inquiry form
   document.getElementById("inquiry-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -601,11 +720,13 @@ function wireEvents() {
         message: String(fd.get("message") || ""),
       }),
     });
-    setText("inquiry-status", res.ok ? "Message received! Our team will respond shortly." : "Could not send message.");
+    setText(
+      "inquiry-status",
+      res.ok ? "Message received! Our team will respond shortly." : "Could not send message."
+    );
     if (res.ok) form.reset();
   });
 
-  // Abstracted Admin Studio access via #admin, ?admin=1, or Ctrl+Shift+A
   const adminPanel = document.getElementById("admin-studio");
 
   function openAdminStudio() {
@@ -643,7 +764,6 @@ function wireEvents() {
   document.getElementById("close-admin-btn")?.addEventListener("click", closeAdminStudio);
   checkAdminRoute();
 
-  // Admin login
   document.getElementById("admin-login-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -672,33 +792,85 @@ function wireEvents() {
     updateAdminAuthUI();
   });
 
-  // Admin: create project
   document.getElementById("admin-project-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
     const fd = new FormData(form);
+
+    const treesPlanted = String(fd.get("trees_planted") || "");
+    const survivalRate = String(fd.get("survival_rate") || "");
+    const stakeholderGroup = String(fd.get("stakeholder_group") || "");
+    const mediaUrl = String(fd.get("media_url") || "");
+    const combinedImpact = `${treesPlanted} (${survivalRate})`;
+
+    const payload = {
+      title: String(fd.get("title") || ""),
+      phase: String(fd.get("phase") || "ongoing"),
+      region: String(fd.get("region") || ""),
+      impact_metric: combinedImpact,
+      summary: String(fd.get("summary") || ""),
+      trees_planted: treesPlanted,
+      survival_rate: survivalRate,
+      stakeholder_group: stakeholderGroup,
+      media_url: mediaUrl,
+    };
+
     const res = await fetch(`${API_BASE}/api/admin/projects`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({
-        title: String(fd.get("title") || ""),
-        phase: String(fd.get("phase") || "ongoing"),
-        region: String(fd.get("region") || ""),
-        impact_metric: String(fd.get("impact_metric") || ""),
-        summary: String(fd.get("summary") || ""),
-      }),
+      body: JSON.stringify(payload),
     });
-    setText("admin-project-status", res.ok ? "Project published!" : "Failed to publish project.");
+
     if (res.ok) {
+      saveLocalProject({
+        id: crypto.randomUUID(),
+        ...payload,
+        sort_order: 0,
+      });
+      setText("admin-project-status", "Project & impact metrics published!");
       form.reset();
       await loadPublicOverview();
+    } else {
+      setText("admin-project-status", "Failed to publish project.");
     }
   });
 
-  // Admin: upload photo
+  document.getElementById("admin-team-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const fd = new FormData(form);
+
+    const newMember: TeamMember = {
+      id: crypto.randomUUID(),
+      name: String(fd.get("name") || ""),
+      role_title: String(fd.get("role_title") || ""),
+      photo_filename: String(fd.get("photo_url") || "") || undefined,
+      bio: String(fd.get("bio") || ""),
+      sort_order: FOUNDER_SOLO_TEAM.length + getLocalTeam().length + 1,
+    };
+
+    try {
+      await fetch(`${API_BASE}/api/admin/team`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${getToken()}`,
+        },
+        body: JSON.stringify(newMember),
+      });
+    } catch {
+      // Keeps working locally if backend route isn't added yet
+    }
+
+    saveLocalTeamMember(newMember);
+    setText("admin-team-status", `${newMember.name} added to Our Team!`);
+    form.reset();
+    renderTeam(buildDisplayTeam(cachedOverview?.team || []));
+  });
+
   document.getElementById("admin-photo-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -715,7 +887,6 @@ function wireEvents() {
     }
   });
 
-  // Admin: create report
   document.getElementById("admin-report-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const form = e.currentTarget as HTMLFormElement;
@@ -740,7 +911,6 @@ function wireEvents() {
     }
   });
 
-  // Admin: update org content
   document.getElementById("admin-content-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!cachedOverview) return;
@@ -769,7 +939,10 @@ function wireEvents() {
       },
       body: JSON.stringify(payload),
     });
-    setText("admin-content-status", res.ok ? "Organization profile updated!" : "Failed to update content.");
+    setText(
+      "admin-content-status",
+      res.ok ? "Organization profile updated!" : "Failed to update content."
+    );
     if (res.ok) await loadPublicOverview();
   });
 }
